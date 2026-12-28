@@ -1,0 +1,5 @@
+configDependencies:
+  pnpm-plugin-bettermarks: 2.0.0
+versioning:
+  changelog:
+    storage: repository

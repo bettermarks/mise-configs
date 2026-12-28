@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: '2026.10.17'
+      - run: pnpm change check
+      - name: Check that the release PR includes all pending changes
+        if: github.head_ref == 'release/mise-configs'
+        run: pnpm version -r --dry-run --json | jq -e 'length == 0'
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          NPM_PKG_GITHUB_COM_AUTH_TOKEN: ${{ secrets.NPM_PKG_GITHUB_COM_READ_AUTH_TOKEN }}
+      - run: pnpm format:check

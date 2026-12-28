@@ -1,0 +1,5 @@
+include = ["./configs/base.toml", "./configs/pnpm.toml"]
+
+[tools]
+node = "26.15.1"
+pnpm = "12.31.0"

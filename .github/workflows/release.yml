@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  prepare:
+    if: github.event_name == 'push'
+    concurrency: prepare-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: '2026.10.17'
+      - name: Apply pending change intents
+        id: version
+        run: |
+          pnpm version -r --json > "$RUNNER_TEMP/versions.json"
+          if jq -e 'length > 0' "$RUNNER_TEMP/versions.json"; then
+            pnpm install --frozen-lockfile --ignore-scripts
+            pnpm exec oxfmt --write package.json .changeset/ledger.yaml CHANGELOG.md
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          NPM_PKG_GITHUB_COM_AUTH_TOKEN: ${{ secrets.NPM_PKG_GITHUB_COM_READ_AUTH_TOKEN }}
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        if: steps.version.outputs.changed == 'true'
+        with:
+          token: ${{ secrets.GH_TOKEN }}
+          branch: release/mise-configs
+          title: 'chore(release): version mise-configs'
+          commit-message: 'chore(release): version mise-configs'
+          body: Review the version and changelog. Merging this PR tags the merge commit and creates a GitHub Release.
+          add-paths: |
+            package.json
+            .changeset
+            CHANGELOG.md
+
+  github-release:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'release/mise-configs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the new ledger entry and extract release notes
+        id: release
+        run: |
+          version=$(jq -er .version package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git diff -U0 HEAD^ HEAD -- .changeset/ledger.yaml | grep -Fx "+mise-configs@$version:"
+          awk -v heading="## $version" '
+            $0 == heading { found=1; next }
+            found && /^##? / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Tag the merged commit and create the GitHub Release
+        run: |
+          gh release create "$TAG" --target "$MERGE_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          TAG: ${{ steps.release.outputs.tag }}
