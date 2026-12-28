@@ -2,6 +2,8 @@
 
 Shared [mise](https://mise.jdx.dev/) configuration for Bettermarks projects. Include the files you need and keep tool versions in your project's `mise.toml`.
 
+New to mise? Start with [Environment Setup with mise](https://bettermarks.atlassian.net/wiki/spaces/DOP/pages/3433791504). For examples of how to use these configs locally and in GitHub Actions, see the [mise Cookbook](https://bettermarks.atlassian.net/wiki/spaces/DOP/pages/3433922573).
+
 ## Usage
 
 ```toml
