@@ -2,7 +2,7 @@
 
 ## Work on these configs
 
-The root [`mise.toml`](mise.toml) includes both configs and pins Node.js and pnpm for this checkout. Install [mise](https://mise.jdx.dev/) and set `NPM_PKG_GITHUB_COM_AUTH_TOKEN` as described in the [README](README.md#use-in-another-project). Then run:
+The root [`mise.toml`](mise.toml) includes both configs and pins Node.js and pnpm for this checkout. Install [mise](https://mise.jdx.dev/) and set `NPM_PKG_GITHUB_COM_AUTH_TOKEN` in your environment to a token with read access to the private `@bettermarks` packages on GitHub Packages. Then run:
 
 ```sh
 mise install

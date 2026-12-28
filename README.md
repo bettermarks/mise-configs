@@ -15,3 +15,7 @@ include = [
 - [`configs/pnpm.toml`](configs/pnpm.toml) configures pnpm authentication for `@bettermarks` packages on `https://npm.pkg.github.com/`. It does not configure registry routing.
 
 For development and release instructions, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Internal documentation
+
+Bettermarks developers can start with [Environment Setup with mise](https://bettermarks.atlassian.net/wiki/spaces/DOP/pages/3433791504) or see the [mise Cookbook](https://bettermarks.atlassian.net/wiki/spaces/DOP/pages/3433922573) for examples using these configs locally and in GitHub Actions.
